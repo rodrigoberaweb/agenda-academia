@@ -9,12 +9,16 @@ apt-get update -qq && apt-get install -y -qq git python3 ca-certificates >/dev/n
 timedatectl set-timezone America/Sao_Paulo || true
 
 perg() { local v; read -r -p "$1: " v </dev/tty; echo "$v"; }
-oculto() { local v; read -r -s -p "$1 (não aparece ao digitar): " v </dev/tty; echo >/dev/tty; echo "$v"; }
+oculto() { local v; read -r -p "$1: " v </dev/tty; echo "$v"; }
 
-TOKEN=$(oculto "Chave do GitHub (token só leitura do robo-blocksfit)")
-rm -rf /opt/robo
-git clone -q "https://x-access-token:${TOKEN}@github.com/rodrigoberaweb/robo-blocksfit.git" /opt/robo \
-  || { echo "Não consegui baixar o robô: confira a chave do GitHub."; exit 1; }
+while true; do
+  TOKEN=$(oculto "Cole a chave do GitHub e dê Enter" | tr -d '[:space:]')
+  rm -rf /opt/robo
+  if [ -n "$TOKEN" ] && git clone -q "https://x-access-token:${TOKEN}@github.com/rodrigoberaweb/robo-blocksfit.git" /opt/robo 2>/dev/null; then
+    clear; echo "Chave OK, robô baixado."; break
+  fi
+  echo "Chave não funcionou (vazia ou errada). Tente de novo."
+done
 chmod 700 /opt/robo
 
 EMAIL_R=$(perg "E-mail do Blocks Fit do Rodrigo"); SENHA_R=$(oculto "Senha do Blocks Fit do Rodrigo")
@@ -28,6 +32,7 @@ umask 077
   printf 'ROBO_ESTADO=/var/lib/robo/estado.json\nROBO_JANELA_MIN=3\nPYTHONUNBUFFERED=1\n'
 } > /etc/robo-blocksfit.env
 mkdir -p /var/lib/robo
+clear
 
 echo "== Testando login (vocês vão receber um aviso no ntfy) =="
 set -a; . /etc/robo-blocksfit.env; set +a
